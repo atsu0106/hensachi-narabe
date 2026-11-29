@@ -87,6 +87,19 @@ ol.rank{list-style:none;margin:0;padding:6px 16px 8px}
 .list{grid-column:1/-1;font-size:14px;border-top:1.5px dashed var(--rule);padding-top:12px}
 .list div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:4px 0}
 .list span{white-space:nowrap;font-weight:700}
+.recwrap{grid-column:1/-1;border-top:2px solid var(--rule);padding-top:14px}
+.rechead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;margin-bottom:10px}
+.rechead .meta{white-space:normal}
+.rec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rec section{border:1.5px solid var(--rule);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.rec h3{margin:0 0 4px;font:400 17px "Dela Gothic One",sans-serif;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rec h3 span{font:500 12px "Zen Kaku Gothic New",sans-serif;color:var(--sub)}
+.rec .ch h3{color:var(--pen)}.rec .safe h3{color:var(--blue)}
+.ri{display:block;color:var(--ink);text-decoration:none;padding:8px 0;border-top:1px dashed var(--rule);font-size:14px;line-height:1.4}
+.ri b{display:block;font-size:16px}
+.ri small{display:block;color:var(--sub);font-size:12.5px;margin-top:2px}
+@media(hover:hover){.ri:hover b{text-decoration:underline}}
+@media(max-width:700px){.rec{grid-template-columns:minmax(0,1fr)}}
 .src{margin-top:16px;font-size:13px;color:var(--sub)}
 .src a{color:var(--blue)}
 .flash{animation:pop .25s ease-out}
@@ -255,6 +268,24 @@ function showGrade(){
   });
   $('#ans').innerHTML=`正しい順：${right.map(r=>esc(r.u.replace('大学',''))).join(' ＞ ')}　<b>+${R.pts}点</b>`;
 }
+const rxLabel=r=>{const t=r.rx||exam(r);return /共テ利用/.test(t)?('共テ利用 '+t.replace(/（共テ利用）|共テ利用/g,'')).trim():t};
+const BANDS=[['挑戦校','ch',1,5],['実力相応校','mid',-2,1],['安全校','safe',-8,-2]];
+function recommend(score){
+  const p=score/10,base=pool().filter(r=>r.rt>0);
+  const cols=BANDS.map(([name,cls,lo,hi])=>{
+    const inBand=r=>cls==='mid'?(r.rt>=p+lo&&r.rt<=p+hi):cls==='ch'?(r.rt>p+lo&&r.rt<=p+hi):(r.rt>=p+lo&&r.rt<p+hi);
+    const c=shuffle(base.filter(inBand)),fam=c.filter(r=>r.fam),out=[],us=new Set();
+    const add=r=>{if(out.length<3&&!us.has(r.u)){out.push(r);us.add(r.u)}};
+    fam.slice(0,2).forEach(add);c.forEach(add);
+    out.sort((x,y)=>y.rt-x.rt);
+    return `<section class="${cls}"><h3>${name}<span>得点率 ${Math.max(0,Math.round(p+lo))}〜${Math.round(p+hi)}%</span></h3>${out.length?out.map(r=>`
+      <a class="ri" href="https://passnavi.obunsha.co.jp/univ/${esc(r.k)}/difficulty/" target="_blank" rel="noopener"><b>${esc(r.u)}</b>${esc(label(r))}
+       <small>ボーダー ${r.rt}%・${esc(rxLabel(r))}・偏差値 ${r.x.toFixed(1)}</small></a>`).join(''):'<p class="answer">この得点帯に該当する学科はありません</p>'}</section>`}).join('');
+  return `<div class="recwrap"><div class="rechead"><span class="qno">出願おすすめ</span>
+    <span class="meta">共通テスト換算 <b>${score}</b> / 1000点（得点率 ${p.toFixed(1)}%）${cat==='すべて'?'':'・'+esc(cat)}</span></div>
+    <div class="rec">${cols}</div>
+    <p class="answer">パスナビ掲載の共テボーダー得点率（国公立は前期、私立は共テ利用方式）と比べています。遊びなので実際の出願判断には使わないでください。</p></div>`;
+}
 function judge(p){return p>=90?'A':p>=75?'B':p>=60?'C':p>=45?'D':'E'}
 function rankResult(){
   const pct=Math.round(R.score/ROUND);
@@ -262,6 +293,7 @@ function rankResult(){
   <div class="result"><div class="judge flash">${judge(pct)}</div>
    <div><div class="meta">合計得点</div><div class="big">${R.score}<span class="meta"> / ${ROUND*100}点</span></div>
     <p class="answer">1問100点。5校の中の10組すべての大小（ボーナス込み）が合っていれば満点。判定は平均点で A（90〜）〜 E。</p></div>
+   ${recommend(R.score)}
    <div class="list">${R.log.map((l,i)=>`<div><div>第${i+1}問　${l.items.slice().sort(byS).map(r=>esc(r.u.replace('大学',''))+' '+r.s.toFixed(1)).join(' ＞ ')}</div><span>${l.pts}点</span></div>`).join('')}</div></div>
   <div class="foot"><span class="answer">系統を変えて挑戦することもできます</span><button class="btn" id="go">もう一度</button></div>`;
   $('#go').onclick=newRound;
@@ -319,7 +351,8 @@ function vsResult(){
   <div class="sheethead"><span class="qno">タイムアップ</span><span class="meta">ベスト <b>${V.best}</b></span></div>
   <div class="result"><div class="judge flash">${V.score>=25?'A':V.score>=18?'B':V.score>=12?'C':V.score>=7?'D':'E'}</div>
    <div><div class="meta">${VS_TIME}秒で正解</div><div class="big">${V.score}<span class="meta"> 問${nb&&V.score?'　ベスト更新':''}</span></div>
-   <p class="answer">判定 A 25問〜／B 18〜／C 12〜／D 7〜</p></div>
+   <p class="answer">判定 A 25問〜／B 18〜／C 12〜／D 7〜。共通テスト換算は1問35点（最大1000点）</p></div>
+   ${recommend(Math.min(1000,V.score*35))}
    ${V.miss.length?`<div class="list"><div><div><b>まちがえた組み合わせ</b></div><span></span></div>${V.miss.map(p=>p.slice().sort(byS).map(r=>`${esc(r.u)} ${esc(label(r))} ${r.s.toFixed(1)}`).join(' ＞ ')).map(s=>`<div><div>${s}</div><span></span></div>`).join('')}</div>`:''}</div>
   <div class="foot"><span class="answer">ミス1回につき3秒減ります</span><button class="btn" id="go" disabled>もう一度</button></div>`;
   $('#go').onclick=vsStart;setTimeout(()=>{const g=$('#go');if(g)g.disabled=false},800);
@@ -346,9 +379,9 @@ $('#m-rank').onclick=()=>setMode('rank');
 $('#m-vs').onclick=()=>setMode('vs');
 fetch('data.json').then(r=>r.json()).then(d=>{
   D=d;
-  rows=d.rows.map(([ui,f,dp,x,e,ci])=>{const u=d.univ[ui],c=d.cats[ci],fd=f+dp;
+  rows=d.rows.map(([ui,f,dp,x,e,ci,rt,rx])=>{const u=d.univ[ui],c=d.cats[ci],fd=f+dp;
     const rk=/理系|理科[一二三]類/.test(fd)||(RIKEI.has(c)&&!/文系/.test(fd)),pb=u[2]<=2?BONUS:0,rb=rk?BONUS:0;
-    return{u:u[0],k:u[1],t:u[2],fam:!!u[3],f,d:dp,x,e,c,rk,pb,rb,s:x+pb+rb}});
+    return{u:u[0],k:u[1],t:u[2],fam:!!u[3],f,d:dp,x,e,c,rk,pb,rb,s:x+pb+rb,rt:rt||0,rx:rx||''}});
   $('#src').innerHTML=`出典：${esc(d.src)}。国公立は前期日程、私立は掲載方式のうち最も高い値を採用。国公立ボーナス＋5.0、理系ボーナス＋5.0（理工・情報／医・歯・薬／農・獣医／看護・医療系と「理系」方式・理科類。重複可）を加えた値で競います。${new Set(rows.map(r=>r.u)).size}大学・${rows.length}学科を収録。各問に知名度の高い大学を2校以上入れています。<a href="https://passnavi.obunsha.co.jp/">パスナビ</a>`;
   drawCats();setMode('rank');
 }).catch(()=>{$('#board').innerHTML='<div class="prompt">データを読み込めませんでした。ページを再読み込みしてください。</div>'});

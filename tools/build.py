@@ -29,8 +29,10 @@ for n in sel:
     except Exception as e: print('ERR',n,e,file=sys.stderr); continue
     for o in fl:
         fac=o['basic']['name']
-        g={}
+        g={};RT={}
         for s in o['subjects']:
+            m=re.fullmatch(r'(\d+)%',s.get('rate') or '')
+            if m: RT.setdefault(s['facultySubject'],[]).append((int(m.group(1)),s['exam']))
             if not re.fullmatch(r'[0-9.]+',s['deviation'] or ''): continue
             g.setdefault(s['facultySubject'],[]).append(s)
         for fs,rows in g.items():
@@ -38,11 +40,18 @@ for n in sel:
                 pre=[r for r in rows if '前期' in r['exam']]
                 if pre: rows=pre
             best=max(rows,key=lambda r:float(r['deviation']))
+            rt=0;re_=''
+            bm=re.fullmatch(r'(\d+)%',best.get('rate') or '')
+            cand=RT.get(fs,[])
+            if bm: rt,re_=int(bm.group(1)),best['exam']
+            elif cand:
+                pref=[c_ for c_ in cand if '前期' in c_[1]] if f in(1,2) else [c_ for c_ in cand if '共テ' in c_[1] and '併用' not in c_[1]]
+                rt,re_=max(pref or cand)
             parts=fs.split('｜',1)
             dept=parts[1] if len(parts)>1 else ''
             if dept==parts[0]: dept=''
             if not dept and parts[0]+'学部'!=fac and parts[0]!=fac.replace('学部',''): dept=parts[0]
-            out.append({'u':n,'k':c,'t':f,'fam':n in fam,'f':fac,'d':dept.replace('－','・'),'x':float(best['deviation']),'e':best['exam'],'c':cat(fac,dept)})
+            out.append({'u':n,'k':c,'t':f,'fam':n in fam,'f':fac,'d':dept.replace('－','・'),'x':float(best['deviation']),'e':best['exam'],'c':cat(fac,dept),'r':rt,'re':re_})
 for o in out:
     if o['u']=='東京大学' and re.match(r'[文理]科[一二三]類',o['d']): o['f'],o['d']=o['d'],''
     if o['c']=='その他':
@@ -59,7 +68,7 @@ names=list(dict.fromkeys(o['u'] for o in out))
 cats=list(dict.fromkeys(o['c'] for o in out))
 comp={'src':'旺文社 大学受験パスナビ（偏差値は河合塾提供・第3回全統共通テスト・記述模試／更新日2026年11月25日）','cats':cats,
  'univ':[[n,U[n][0],U[n][1],1 if n in fam else 0] for n in names],
- 'rows':[[names.index(o['u']),o['f'],o['d'],o['x'],o['e'],cats.index(o['c'])] for o in out]}
+ 'rows':[[names.index(o['u']),o['f'],o['d'],o['x'],o['e'],cats.index(o['c']),o['r'],o['re']] for o in out]}
 json.dump(comp,open('game/data.json','w'),ensure_ascii=False,separators=(',',':'))
 json.dump(out,open('data.json','w'),ensure_ascii=False,separators=(',',':'))
 print(len(out))
