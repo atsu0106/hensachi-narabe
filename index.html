@@ -30,7 +30,8 @@ h1{font:400 clamp(32px,6vw,46px)/1.05 "Dela Gothic One",sans-serif;letter-spacin
 .cats div{display:flex;gap:6px;width:max-content}
 .chip{font:500 14px "Zen Kaku Gothic New",sans-serif;padding:7px 12px;min-height:38px;border:1.5px solid var(--rule);border-radius:999px;background:var(--sheet);color:var(--ink);cursor:pointer;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.sheet{margin-top:12px;background:var(--sheet);border:2px solid var(--rule);border-radius:14px;overflow:hidden}
+.sheet{margin-top:12px;background:var(--sheet);border:2px solid var(--rule);border-radius:14px;overflow:clip}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sheethead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;background:var(--field);border-bottom:2px solid var(--rule);padding:10px 16px}
 .qno{font:400 20px "Dela Gothic One",sans-serif}
 .meta{font-size:14px;color:var(--sub);white-space:nowrap}
@@ -38,7 +39,9 @@ h1{font:400 clamp(32px,6vw,46px)/1.05 "Dela Gothic One",sans-serif;letter-spacin
 .prompt{padding:12px 16px 4px;font-weight:700}
 .prompt span{color:var(--sub);font-weight:400;font-size:14px}
 ol.rank{list-style:none;margin:0;padding:6px 16px 8px}
-.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 4px;border-bottom:1.5px dashed var(--rule);position:relative;background:var(--sheet)}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 4px;border-bottom:1.5px dashed var(--rule);position:relative;background:var(--sheet);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.row.sel{background:var(--field);box-shadow:0 0 0 2px var(--pen) inset;border-radius:8px}
+.row.sel .pos{background:var(--pen);border-color:var(--pen);color:#fff}
 .row:last-child{border-bottom:0}
 .pos{width:40px;height:40px;border:2px solid var(--rule);border-radius:50%;display:grid;place-items:center;font:400 18px "Dela Gothic One",sans-serif;color:var(--rule)}
 .uname{font:400 clamp(18px,3.6vw,22px)/1.2 "Dela Gothic One",sans-serif}
@@ -47,23 +50,29 @@ ol.rank{list-style:none;margin:0;padding:6px 16px 8px}
 .ctl{display:flex;gap:4px;align-items:center}
 .ctl button{width:44px;height:44px;border:1.5px solid var(--rule);border-radius:8px;background:var(--sheet);color:var(--ink);font-size:18px;cursor:pointer}
 .ctl button:disabled{opacity:.3;cursor:default}
-.grip{cursor:grab;color:var(--sub);font-size:22px;padding:0 4px;user-select:none}
+.grip{cursor:grab;color:var(--sub);font-size:22px;width:44px;height:44px;display:grid;place-items:center;user-select:none;touch-action:none;border-radius:8px}
+.grip:active{background:var(--field)}
 .dev{font:400 28px "Dela Gothic One",sans-serif;white-space:nowrap;text-align:right;line-height:1}
 .dev small{display:block;font:500 12px "Zen Kaku Gothic New",sans-serif;color:var(--sub);margin-top:4px;max-width:9em;white-space:normal}
 .stamp{position:absolute;left:-10px;top:50%;width:62px;height:62px;margin-top:-31px;pointer-events:none;opacity:.92;mix-blend-mode:multiply}
 :root[data-theme=dark] .stamp{mix-blend-mode:normal}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .stamp{mix-blend-mode:normal}}
+.graded .row{grid-template-columns:60px minmax(0,1fr) auto;cursor:default}
+.stamp.rs{position:static;width:60px;height:60px;margin:-6px 0}
 .ghost{opacity:.35}
 .chosen{box-shadow:0 0 0 2px var(--ink) inset;border-radius:8px}
-.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-top:2px solid var(--rule);background:var(--field)}
+.foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-top:2px solid var(--rule);background:var(--field);position:sticky;bottom:0;z-index:2}
 .btn{font:700 16px "Zen Kaku Gothic New",sans-serif;min-height:48px;padding:0 22px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
 .btn.alt{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.4}
 .btn:focus-visible,.chip:focus-visible,.tabs button:focus-visible,.card:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .answer{font-size:14px;color:var(--sub)}
 .answer b{color:var(--pen)}
 .vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:16px;position:relative}
-.card{position:relative;border:2px solid var(--rule);border-radius:14px;background:var(--sheet);color:var(--ink);padding:18px 14px 16px;min-height:200px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;font:inherit}
-.card:hover{background:var(--field)}
+.card{position:relative;border:2px solid var(--rule);border-radius:14px;background:var(--sheet);color:var(--ink);padding:18px 14px 16px;min-height:200px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;font:inherit;user-select:none;-webkit-user-select:none}
+.card:active{background:var(--field)}
+@media(hover:hover){.card:hover{background:var(--field)}}
+@media(hover:none){.card .key{display:none}.ctl button[data-m]{display:none}}
 .card .uname{font-size:clamp(19px,4.4vw,28px)}
 .card .key{margin-top:auto;font-size:13px;color:var(--sub)}
 .card .dev{text-align:left;font-size:34px;margin-top:6px;min-height:34px}
@@ -82,7 +91,38 @@ ol.rank{list-style:none;margin:0;padding:6px 16px 8px}
 .flash{animation:pop .25s ease-out}
 @keyframes pop{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.flash{animation:none}.timer i{transition:none}}
-@media(max-width:520px){.row{grid-template-columns:36px minmax(0,1fr) auto;gap:8px}.pos{width:34px;height:34px;font-size:16px}.grip{display:none}.ctl button{width:40px}.card{min-height:180px;padding:14px 10px}.result{grid-template-columns:minmax(0,1fr)}.judge{width:96px;height:96px;font-size:52px}}
+@media(max-width:520px){
+.wrap{padding-block:10px 24px}
+.top{gap:10px;padding-bottom:10px}
+.top>div:first-child{width:100%}
+h1{font-size:28px}
+.lede{display:none}
+.tabs{width:100%}
+.tabs button{flex:1}
+.cats{margin:10px 0 0}
+.sheet{margin-top:8px}
+.sheethead{padding:8px 12px}
+.qno{font-size:18px}
+.prompt{padding:10px 12px 2px;font-size:15px}
+.prompt span{display:block;font-size:13px}
+ol.rank{padding:2px 8px 4px}
+.row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:9px 2px}
+.pos{width:32px;height:32px;font-size:15px}
+.uname{font-size:17px}
+.fac{font-size:14px}
+.dev{font-size:24px}
+.graded .row{grid-template-columns:52px minmax(0,1fr) auto}
+.stamp.rs{width:52px;height:52px}
+.foot{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.foot .btn{flex:1}
+.foot .answer{width:100%}
+.vs{grid-template-columns:minmax(0,1fr);gap:10px;padding:10px}
+.card{min-height:max(150px,calc((100svh - 230px)/2));padding:14px;justify-content:center}
+.card .uname{font-size:clamp(22px,7vw,30px)}
+.card .dev{font-size:30px}
+.result{grid-template-columns:minmax(0,1fr);padding:16px 12px}
+.judge{width:96px;height:96px;font-size:52px}
+}
 </style>
 </head>
 <body>
@@ -115,6 +155,7 @@ let R={q:0,score:0,items:[],done:false,log:[]};
 let V={on:false,score:0,best:0,left:VS_TIME,pair:null,lock:false,miss:[],t0:0,raf:0};
 try{V.best=+localStorage.getItem('hensachi-best')||0}catch(e){}
 
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const label=r=>r.d?`${r.f}　${r.d}`:r.f;
@@ -123,7 +164,7 @@ const stamp=ok=>{
   const c=ok?'var(--pen)':'var(--blue)',w=ok?'合格':'不合格',rot=ok?-14:11;
   return `<svg class="stamp flash" viewBox="0 0 100 100" role="img" aria-label="${w}"><g transform="rotate(${rot} 50 50)" fill="none" stroke="${c}">
    <circle cx="50" cy="50" r="45" stroke-width="6"/><circle cx="50" cy="50" r="37.5" stroke-width="2"/>
-   <text x="50" y="51" text-anchor="middle" dominant-baseline="central" fill="${c}" stroke="none" font-family="Dela Gothic One,sans-serif" font-size="${ok?31:23}" letter-spacing="${ok?2:0}">${w}</text></g></svg>`};
+   <text x="50" y="51" text-anchor="middle" dominant-baseline="central" fill="${c}" stroke="none" font-family="Dela Gothic One,sans-serif" font-size="${ok?31:25}" letter-spacing="${ok?2:0}">${w}</text></g></svg>`};
 
 function pool(){
   const p=cat==='すべて'?rows.filter(r=>r.c!=='その他'):rows.filter(r=>r.c===cat);
@@ -162,22 +203,30 @@ function nextQ(){
   if(R.q>=ROUND)return rankResult();
   const it=makeRank();
   if(!it){$('#board').innerHTML='<div class="prompt">この系統では5校そろう問題を作れませんでした。別の系統を選んでください。</div>';return}
-  R.items=it;R.done=false;R.q++;drawRank();
+  R.items=it;R.done=false;R.sel=null;R.q++;drawRank();
 }
 function drawRank(){
   const c=R.items[0].c;
   $('#board').innerHTML=`
   <div class="sheethead"><span class="qno">第${R.q}問 <span class="meta">／${ROUND}</span></span>
     <span class="meta">系統 ${esc(c)}　得点 <b>${R.score}</b></span></div>
-  <p class="prompt">偏差値が高い順に並べかえてください <span>（上が高い・ドラッグか▲▼で移動）</span></p>
+  <p class="prompt">偏差値が高い順に並べかえてください <span>上が高い。2校をタップで入れ替え、⋮⋮ をドラッグで移動</span></p>
   <ol class="rank" id="rank">${R.items.map((r,i)=>rowHtml(r,i)).join('')}</ol>
   <div class="foot"><span class="answer" id="ans">同じ偏差値の組み合わせは出題しません</span>
     <button class="btn" id="go">${R.done?(R.q>=ROUND?'結果を見る':'次の問題'):'答え合わせ'}</button></div>`;
   $('#go').onclick=()=>R.done?nextQ():grade();
   if(R.done)return showGrade();
-  $('#rank').onclick=e=>{const b=e.target.closest('button[data-m]');if(!b)return;const i=+b.dataset.i,j=i+ +b.dataset.m;
-    [R.items[i],R.items[j]]=[R.items[j],R.items[i]];drawRank();document.querySelector(`#rank button[data-i="${j}"][data-m="${b.dataset.m}"]`)?.focus()};
-  if(window.Sortable){sortable=Sortable.create($('#rank'),{animation:150,ghostClass:'ghost',chosenClass:'chosen',delay:120,delayOnTouchOnly:true,filter:'button',preventOnFilter:false,
+  $('#rank').onclick=e=>{
+    const b=e.target.closest('button[data-m]');
+    if(b){const i=+b.dataset.i,j=i+ +b.dataset.m;R.sel=null;
+      [R.items[i],R.items[j]]=[R.items[j],R.items[i]];drawRank();document.querySelector(`#rank button[data-i="${j}"][data-m="${b.dataset.m}"]`)?.focus();return}
+    const li=e.target.closest('li.row');if(!li||e.target.closest('.grip'))return;
+    const i=+li.dataset.i;
+    if(R.sel==null){R.sel=i;li.classList.add('sel');buzz(8);return}
+    if(R.sel!==i){const j=R.sel;[R.items[i],R.items[j]]=[R.items[j],R.items[i]];buzz(12)}
+    R.sel=null;drawRank()};
+  if(window.Sortable){sortable=Sortable.create($('#rank'),{animation:150,ghostClass:'ghost',chosenClass:'chosen',handle:'.grip',
+    onStart:()=>{R.sel=null;document.querySelector('#rank .sel')?.classList.remove('sel')},
     onEnd:e=>{const m=R.items.splice(e.oldIndex,1)[0];R.items.splice(e.newIndex,0,m);drawRank()}})}
 }
 function rowHtml(r,i){
@@ -193,12 +242,12 @@ function grade(){
   R.pts=pairs*10;R.score+=R.pts;R.log.push({pts:R.pts,items:R.items.slice()});drawRank();
 }
 function showGrade(){
-  sortable?.destroy();sortable=null;
+  sortable?.destroy();sortable=null;$('#rank').classList.add('graded');
   const right=R.items.slice().sort((a,b)=>b.x-a.x);
   R.items.forEach((r,i)=>{
     const ok=right[i]===r,li=document.querySelector(`#rank li[data-i="${i}"]`);
 
-    li.insertAdjacentHTML('afterbegin',stamp(ok));
+    li.querySelector('.pos').outerHTML=stamp(ok).replace('class="stamp','class="stamp rs');
     $('#c'+i).outerHTML=`<div class="dev">${r.x.toFixed(1)}<small>${esc(exam(r))}</small></div>`;
   });
   $('#ans').innerHTML=`正しい順：${right.map(r=>esc(r.u.replace('大学',''))).join(' ＞ ')}　<b>+${R.pts}点</b>`;
@@ -234,6 +283,7 @@ function vsCards(p,live){
 function vsStart(){
   V={...V,on:true,score:0,left:VS_TIME,lock:false,miss:[],t0:performance.now()};
   V.end=V.t0+VS_TIME*1000;vsNext();tick();
+  if(innerWidth<=520)$('#board').scrollIntoView({block:'start',behavior:'smooth'});
 }
 function tick(){
   const now=performance.now();V.left=Math.max(0,(V.end-now)/1000);
@@ -256,7 +306,7 @@ function vsAnswer(k){
   p.forEach((r,i)=>{const d=$('#d'+i);if(d)d.textContent=r.x.toFixed(1)});
   const card=document.querySelector(`.card[data-k="${k}"]`);card.insertAdjacentHTML('beforeend',stamp(ok).replace('class="stamp','style="left:auto;right:6px;top:auto;bottom:10px;margin:0;width:min(104px,40%);height:auto;aspect-ratio:1" class="stamp'));
   document.querySelector(`.card[data-k="${w}"]`).classList.add('win');
-  if(ok)V.score++;else{V.end-=3000;V.miss.push(p)}
+  if(ok){V.score++;buzz(15)}else{V.end-=3000;V.miss.push(p);buzz([50,40,50])}
   setTimeout(()=>{if(V.on&&V.left>0)vsNext()},ok?420:900);
 }
 function vsResult(){
@@ -268,8 +318,8 @@ function vsResult(){
    <div><div class="meta">${VS_TIME}秒で正解</div><div class="big">${V.score}<span class="meta"> 問${nb&&V.score?'　ベスト更新':''}</span></div>
    <p class="answer">判定 A 25問〜／B 18〜／C 12〜／D 7〜</p></div>
    ${V.miss.length?`<div class="list"><div><div><b>まちがえた組み合わせ</b></div><span></span></div>${V.miss.map(p=>p.slice().sort((a,b)=>b.x-a.x).map(r=>`${esc(r.u)} ${esc(label(r))} ${r.x.toFixed(1)}`).join(' ＞ ')).map(s=>`<div><div>${s}</div><span></span></div>`).join('')}</div>`:''}</div>
-  <div class="foot"><span class="answer">ミス1回につき3秒減ります</span><button class="btn" id="go">もう一度</button></div>`;
-  $('#go').onclick=vsStart;
+  <div class="foot"><span class="answer">ミス1回につき3秒減ります</span><button class="btn" id="go" disabled>もう一度</button></div>`;
+  $('#go').onclick=vsStart;setTimeout(()=>{const g=$('#go');if(g)g.disabled=false},800);
 }
 document.addEventListener('keydown',e=>{
   if(mode!=='vs'||!V.on)return;
