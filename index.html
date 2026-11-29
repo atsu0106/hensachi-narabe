@@ -46,6 +46,7 @@ ol.rank{list-style:none;margin:0;padding:6px 16px 8px}
 .pos{width:40px;height:40px;border:2px solid var(--rule);border-radius:50%;display:grid;place-items:center;font:400 18px "Dela Gothic One",sans-serif;color:var(--rule)}
 .uname{font:400 clamp(18px,3.6vw,22px)/1.2 "Dela Gothic One",sans-serif}
 .fac{font-size:15px;line-height:1.35;margin-top:2px}
+.tag.bo{color:var(--pen);border-color:var(--pen);background:var(--field)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:2px;color:var(--sub)}
 .ctl{display:flex;gap:4px;align-items:center}
 .ctl button{width:44px;height:44px;border:1.5px solid var(--rule);border-radius:8px;background:var(--sheet);color:var(--ink);font-size:18px;cursor:pointer}
@@ -149,7 +150,8 @@ ol.rank{padding:2px 8px 4px}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TYPE=['','国立','公立','私立'];
-const ROUND=10,VS_TIME=60;
+const ROUND=10,VS_TIME=60,BONUS=5;
+const RIKEI=new Set(['理工・情報','医学科','歯学','薬学','農・獣医','看護・医療']);
 let D=null,rows=[],cat='すべて',mode='rank',sortable=null;
 let R={q:0,score:0,items:[],done:false,log:[]};
 let V={on:false,score:0,best:0,left:VS_TIME,pair:null,lock:false,miss:[],t0:0,raf:0};
@@ -160,6 +162,9 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const label=r=>r.d?`${r.f}　${r.d}`:r.f;
 const exam=r=>r.e||'一般';
+const tags=r=>`<span class="tag${r.pb?' bo':''}">${TYPE[r.t]}${r.pb?'＋5':''}</span>${r.rk?'<span class="tag bo">理系＋5</span>':''}`;
+const breakdown=r=>`素点${r.x.toFixed(1)}${r.pb?'＋国公立5':''}${r.rb?'＋理系5':''}`;
+const byS=(a,b)=>b.s-a.s;
 const stamp=ok=>{
   const c=ok?'var(--pen)':'var(--blue)',w=ok?'合格':'不合格',rot=ok?-14:11;
   return `<svg class="stamp flash" viewBox="0 0 100 100" role="img" aria-label="${w}"><g transform="rotate(${rot} 50 50)" fill="none" stroke="${c}">
@@ -167,19 +172,17 @@ const stamp=ok=>{
    <text x="50" y="51" text-anchor="middle" dominant-baseline="central" fill="${c}" stroke="none" font-family="Dela Gothic One,sans-serif" font-size="${ok?31:25}" letter-spacing="${ok?2:0}">${w}</text></g></svg>`};
 
 function pool(){
-  const p=cat==='すべて'?rows.filter(r=>r.c!=='その他'):rows.filter(r=>r.c===cat);
-  return p;
+  return cat==='すべて'?rows:rows.filter(r=>r.c===cat);
 }
 function catOf(p){
-  if(cat!=='すべて')return p;
-  const c=pick(p).c;return p.filter(r=>r.c===c);
+  return p;
 }
 function makeRank(){
   const base=pool();
   for(let t=0;t<800;t++){
     const p=catOf(base),fam=shuffle(p.filter(r=>r.fam)),oth=shuffle(p.filter(r=>!r.fam));
     const out=[],us=new Set(),xs=new Set();
-    const add=r=>{if(us.has(r.u)||xs.has(r.x))return false;out.push(r);us.add(r.u);xs.add(r.x);return true};
+    const add=r=>{if(us.has(r.u)||xs.has(r.s))return false;out.push(r);us.add(r.u);xs.add(r.s);return true};
     for(const r of fam){if(out.length>=2)break;add(r)}
     if(out.length<2)continue;
     for(const r of (oth.length>=3?oth:shuffle(p))){if(out.length>=5)break;add(r)}
@@ -191,7 +194,7 @@ function makePair(){
   const base=pool(),need=V.score<5?7.5:V.score<12?5:2.5;
   for(let t=0;t<300;t++){
     const p=catOf(base),a=pick(p.filter(r=>r.fam)||p);if(!a)continue;
-    const b=pick(p.filter(r=>r.u!==a.u&&Math.abs(r.x-a.x)>=need&&Math.abs(r.x-a.x)<=need+7.5));
+    const b=pick(p.filter(r=>r.u!==a.u&&Math.abs(r.s-a.s)>=need&&Math.abs(r.s-a.s)<=need+7.5));
     if(b)return shuffle([a,b]);
   }
   return null;
@@ -206,11 +209,11 @@ function nextQ(){
   R.items=it;R.done=false;R.sel=null;R.q++;drawRank();
 }
 function drawRank(){
-  const c=R.items[0].c;
+  const c=cat;
   $('#board').innerHTML=`
   <div class="sheethead"><span class="qno">第${R.q}問 <span class="meta">／${ROUND}</span></span>
     <span class="meta">系統 ${esc(c)}　得点 <b>${R.score}</b></span></div>
-  <p class="prompt">偏差値が高い順に並べかえてください <span>上が高い。2校をタップで入れ替え、⋮⋮ をドラッグで移動</span></p>
+  <p class="prompt">ボーナス込みの偏差値が高い順に並べかえてください <span>国公立＋5・理系＋5（両方なら＋10）。上が高い。2校をタップで入れ替え、⋮⋮ をドラッグで移動</span></p>
   <ol class="rank" id="rank">${R.items.map((r,i)=>rowHtml(r,i)).join('')}</ol>
   <div class="foot"><span class="answer" id="ans">同じ偏差値の組み合わせは出題しません</span>
     <button class="btn" id="go">${R.done?(R.q>=ROUND?'結果を見る':'次の問題'):'答え合わせ'}</button></div>`;
@@ -231,24 +234,24 @@ function drawRank(){
 }
 function rowHtml(r,i){
   return `<li class="row" data-i="${i}"><span class="pos">${i+1}</span>
-   <div><div class="uname">${esc(r.u)}<span class="tag">${TYPE[r.t]}</span></div><div class="fac">${esc(label(r))}</div></div>
+   <div><div class="uname">${esc(r.u)}${tags(r)}</div><div class="fac">${esc(label(r))}</div></div>
    <div class="ctl" id="c${i}"><span class="grip" aria-hidden="true">⋮⋮</span>
     <button data-i="${i}" data-m="-1" aria-label="上へ" ${i===0?'disabled':''}>▲</button>
     <button data-i="${i}" data-m="1" aria-label="下へ" ${i===4?'disabled':''}>▼</button></div></li>`;
 }
 function grade(){
   R.done=true;let pairs=0;
-  for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)if(R.items[i].x>R.items[j].x)pairs++;
+  for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)if(R.items[i].s>R.items[j].s)pairs++;
   R.pts=pairs*10;R.score+=R.pts;R.log.push({pts:R.pts,items:R.items.slice()});drawRank();
 }
 function showGrade(){
   sortable?.destroy();sortable=null;$('#rank').classList.add('graded');
-  const right=R.items.slice().sort((a,b)=>b.x-a.x);
+  const right=R.items.slice().sort(byS);
   R.items.forEach((r,i)=>{
     const ok=right[i]===r,li=document.querySelector(`#rank li[data-i="${i}"]`);
 
     li.querySelector('.pos').outerHTML=stamp(ok).replace('class="stamp','class="stamp rs');
-    $('#c'+i).outerHTML=`<div class="dev">${r.x.toFixed(1)}<small>${esc(exam(r))}</small></div>`;
+    $('#c'+i).outerHTML=`<div class="dev">${r.s.toFixed(1)}<small>${breakdown(r)}<br>${esc(exam(r))}</small></div>`;
   });
   $('#ans').innerHTML=`正しい順：${right.map(r=>esc(r.u.replace('大学',''))).join(' ＞ ')}　<b>+${R.pts}点</b>`;
 }
@@ -258,8 +261,8 @@ function rankResult(){
   $('#board').innerHTML=`<div class="sheethead"><span class="qno">成績表</span><span class="meta">5校ならべ・${ROUND}問</span></div>
   <div class="result"><div class="judge flash">${judge(pct)}</div>
    <div><div class="meta">合計得点</div><div class="big">${R.score}<span class="meta"> / ${ROUND*100}点</span></div>
-    <p class="answer">1問100点。5校の中の10組すべての大小が合っていれば満点。判定は平均点で A（90〜）〜 E。</p></div>
-   <div class="list">${R.log.map((l,i)=>`<div><div>第${i+1}問　${l.items.slice().sort((a,b)=>b.x-a.x).map(r=>esc(r.u.replace('大学',''))+' '+r.x.toFixed(1)).join(' ＞ ')}</div><span>${l.pts}点</span></div>`).join('')}</div></div>
+    <p class="answer">1問100点。5校の中の10組すべての大小（ボーナス込み）が合っていれば満点。判定は平均点で A（90〜）〜 E。</p></div>
+   <div class="list">${R.log.map((l,i)=>`<div><div>第${i+1}問　${l.items.slice().sort(byS).map(r=>esc(r.u.replace('大学',''))+' '+r.s.toFixed(1)).join(' ＞ ')}</div><span>${l.pts}点</span></div>`).join('')}</div></div>
   <div class="foot"><span class="answer">系統を変えて挑戦することもできます</span><button class="btn" id="go">もう一度</button></div>`;
   $('#go').onclick=newRound;
 }
@@ -270,14 +273,14 @@ function vsIntro(){
   const p=makePair();V.pair=p;
   $('#board').innerHTML=`<div class="timer"><i></i></div>
   <div class="sheethead"><span class="qno">瞬発2択</span><span class="meta">制限${VS_TIME}秒・ミスは−3秒　ベスト <b>${V.best}</b></span></div>
-  <p class="prompt">偏差値が高いほうをタップ <span>（キーボードは ← →）。正解を重ねると差が小さくなります</span></p>
+  <p class="prompt">ボーナス込みの偏差値が高いほうをタップ <span>国公立＋5・理系＋5（重複あり）。（キーボードは ← →）。正解を重ねると差が小さくなります</span></p>
   ${p?vsCards(p,false):''}
   <div class="foot"><span class="answer">これは見本です。スタートで時計が動きます</span><button class="btn" id="go">スタート</button></div>`;
   $('#go').onclick=vsStart;
 }
 function vsCards(p,live){
   return `<div class="vs">${p.map((r,i)=>`<button class="card" data-k="${i}" ${live?'':'tabindex="-1"'}>
-    <div class="uname">${esc(r.u)}</div><div class="fac">${esc(label(r))}<span class="tag">${TYPE[r.t]}</span></div>
+    <div class="uname">${esc(r.u)}</div><div class="fac">${esc(label(r))}${tags(r)}</div>
     <div class="dev" id="d${i}"></div><div class="key">${i?'→':'←'} キー</div></button>`).join('')}<span class="vsmark">VS</span></div>`;
 }
 function vsStart(){
@@ -296,14 +299,14 @@ function vsNext(){
   const p=makePair();if(!p){$('#board').innerHTML='<div class="prompt">この系統では問題を作れませんでした。別の系統を選んでください。</div>';V.on=false;return}
   V.pair=p;V.lock=false;
   $('#board').innerHTML=`<div class="timer"><i style="transform:scaleX(${V.left/VS_TIME})"></i></div>
-  <div class="sheethead"><span class="qno">正解 ${V.score}</span><span class="meta">残り <b id="tleft">${V.left.toFixed(1)}</b> 秒　系統 ${esc(p[0].c)}</span></div>
+  <div class="sheethead"><span class="qno">正解 ${V.score}</span><span class="meta">残り <b id="tleft">${V.left.toFixed(1)}</b> 秒　${esc(cat)}</span></div>
   ${vsCards(p,true)}`;
   document.querySelectorAll('.card').forEach(b=>b.onclick=()=>vsAnswer(+b.dataset.k));
 }
 function vsAnswer(k){
   if(!V.on||V.lock)return;V.lock=true;
-  const p=V.pair,w=p[0].x>p[1].x?0:1,ok=k===w;
-  p.forEach((r,i)=>{const d=$('#d'+i);if(d)d.textContent=r.x.toFixed(1)});
+  const p=V.pair,w=p[0].s>p[1].s?0:1,ok=k===w;
+  p.forEach((r,i)=>{const d=$('#d'+i);if(d)d.innerHTML=`${r.s.toFixed(1)}<small>${breakdown(r)}</small>`});
   const card=document.querySelector(`.card[data-k="${k}"]`);card.insertAdjacentHTML('beforeend',stamp(ok).replace('class="stamp','style="left:auto;right:6px;top:auto;bottom:10px;margin:0;width:min(104px,40%);height:auto;aspect-ratio:1" class="stamp'));
   document.querySelector(`.card[data-k="${w}"]`).classList.add('win');
   if(ok){V.score++;buzz(15)}else{V.end-=3000;V.miss.push(p);buzz([50,40,50])}
@@ -317,7 +320,7 @@ function vsResult(){
   <div class="result"><div class="judge flash">${V.score>=25?'A':V.score>=18?'B':V.score>=12?'C':V.score>=7?'D':'E'}</div>
    <div><div class="meta">${VS_TIME}秒で正解</div><div class="big">${V.score}<span class="meta"> 問${nb&&V.score?'　ベスト更新':''}</span></div>
    <p class="answer">判定 A 25問〜／B 18〜／C 12〜／D 7〜</p></div>
-   ${V.miss.length?`<div class="list"><div><div><b>まちがえた組み合わせ</b></div><span></span></div>${V.miss.map(p=>p.slice().sort((a,b)=>b.x-a.x).map(r=>`${esc(r.u)} ${esc(label(r))} ${r.x.toFixed(1)}`).join(' ＞ ')).map(s=>`<div><div>${s}</div><span></span></div>`).join('')}</div>`:''}</div>
+   ${V.miss.length?`<div class="list"><div><div><b>まちがえた組み合わせ</b></div><span></span></div>${V.miss.map(p=>p.slice().sort(byS).map(r=>`${esc(r.u)} ${esc(label(r))} ${r.s.toFixed(1)}`).join(' ＞ ')).map(s=>`<div><div>${s}</div><span></span></div>`).join('')}</div>`:''}</div>
   <div class="foot"><span class="answer">ミス1回につき3秒減ります</span><button class="btn" id="go" disabled>もう一度</button></div>`;
   $('#go').onclick=vsStart;setTimeout(()=>{const g=$('#go');if(g)g.disabled=false},800);
 }
@@ -343,8 +346,10 @@ $('#m-rank').onclick=()=>setMode('rank');
 $('#m-vs').onclick=()=>setMode('vs');
 fetch('data.json').then(r=>r.json()).then(d=>{
   D=d;
-  rows=d.rows.map(([ui,f,dp,x,e,ci])=>{const u=d.univ[ui];return{u:u[0],k:u[1],t:u[2],fam:!!u[3],f,d:dp,x,e,c:d.cats[ci]}});
-  $('#src').innerHTML=`出典：${esc(d.src)}。国公立は前期日程、私立は掲載方式のうち最も高い値を採用。${new Set(rows.map(r=>r.u)).size}大学・${rows.length}学科を収録。各問に知名度の高い大学を2校以上入れています。<a href="https://passnavi.obunsha.co.jp/">パスナビ</a>`;
+  rows=d.rows.map(([ui,f,dp,x,e,ci])=>{const u=d.univ[ui],c=d.cats[ci],fd=f+dp;
+    const rk=/理系|理科[一二三]類/.test(fd)||(RIKEI.has(c)&&!/文系/.test(fd)),pb=u[2]<=2?BONUS:0,rb=rk?BONUS:0;
+    return{u:u[0],k:u[1],t:u[2],fam:!!u[3],f,d:dp,x,e,c,rk,pb,rb,s:x+pb+rb}});
+  $('#src').innerHTML=`出典：${esc(d.src)}。国公立は前期日程、私立は掲載方式のうち最も高い値を採用。国公立ボーナス＋5.0、理系ボーナス＋5.0（理工・情報／医・歯・薬／農・獣医／看護・医療系と「理系」方式・理科類。重複可）を加えた値で競います。${new Set(rows.map(r=>r.u)).size}大学・${rows.length}学科を収録。各問に知名度の高い大学を2校以上入れています。<a href="https://passnavi.obunsha.co.jp/">パスナビ</a>`;
   drawCats();setMode('rank');
 }).catch(()=>{$('#board').innerHTML='<div class="prompt">データを読み込めませんでした。ページを再読み込みしてください。</div>'});
 }
